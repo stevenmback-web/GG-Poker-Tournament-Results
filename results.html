@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poker Results</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #1e1e1e; color: #f5f5f5; }
+    h1 { text-align: center; margin-bottom: 20px; }
+    .summary { display: flex; justify-content: space-around; margin-bottom: 30px; flex-wrap: wrap; gap: 10px; }
+    .card { background: #2b2b2b; padding: 15px 20px; border-radius: 10px; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.4); flex: 1; min-width: 120px; }
+    .card h2 { margin: 0; font-size: 1.4em; }
+    .card p { margin: 5px 0 0; font-size: 1.1em; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; background: #2b2b2b; }
+    th, td { padding: 8px; text-align: center; border: 1px solid #444; }
+    th { background: #333; cursor: pointer; }
+    tr:nth-child(even) { background: #252525; }
+  </style>
+</head>
+<body>
+  <h1>My Tournament Results</h1>
+  <div class="summary">
+    <div class="card"><h2 id="games">0</h2><p>Tournaments</p></div>
+    <div class="card"><h2 id="cashes">0</h2><p>Cashes</p></div>
+    <div class="card"><h2 id="itm">0%</h2><p>ITM</p></div>
+    <div class="card"><h2 id="profit">$0</h2><p>Total Profit</p></div>
+    <div class="card"><h2 id="roi">0%</h2><p>ROI</p></div>
+  </div>
+
+  <table id="results">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Tournament</th>
+        <th>Type</th>
+        <th>Buy-in</th>
+        <th>Return</th>
+        <th>Profit</th>
+        <th>Cash</th>
+        <th>Final Tables</th>
+        <th>3rd</th>
+        <th>2nd</th>
+        <th>Wins</th>
+        <th>Running Results</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjkiYEUBOiIsxGR-GGbLshC97AclgS5hwzgZkqgodg0JodPxe8W2DmJ1iIR0UQ4OKCexS9feIPd3YC/pub?gid=1796786156&single=true&output=csv";
+
+    Papa.parse(csvUrl, {
+      download: true,
+      header: true,
+      complete: function(results) {
+        const data = results.data.filter(row => row.Date); // remove empty rows
+        const tbody = document.querySelector("#results tbody");
+
+        let totalGames = data.length;
+        let cashes = 0, totalBuyIn = 0, totalReturn = 0;
+
+        data.forEach(row => {
+          // Parse numbers safely (remove $ and commas)
+          let buyin = parseFloat((row["Buy-in"] || "0").replace(/[$,]/g,"")) || 0;
+          let ret = parseFloat((row["Return"] || "0").replace(/[$,]/g,"")) || 0;
+          let profit = ret - buyin;
+
+          if (ret > 0) cashes++;
+          totalBuyIn += buyin;
+          totalReturn += ret;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${row["Date"] || ""}</td>
+            <td>${row["Tournament Name"] || ""}</td>
+            <td>${row["Type"] || ""}</td>
+            <td>$${buyin.toFixed(2)}</td>
+            <td>$${ret.toFixed(2)}</td>
+            <td style="color:${profit>=0?'#4caf50':'#f44336'};">$${profit.toFixed(2)}</td>
+            <td>${row["Cash"] || ""}</td>
+            <td>${row["Final Tables"] || ""}</td>
+            <td>${row["3rd Place"] || ""}</td>
+            <td>${row["2nd Place"] || ""}</td>
+            <td>${row["Wins"] || ""}</td>
+            <td>${row["Running Results"] || ""}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Summary stats
+        let profitTotal = totalReturn - totalBuyIn;
+        let roi = totalBuyIn > 0 ? (profitTotal / totalBuyIn) * 100 : 0;
+        let itm = totalGames > 0 ? (cashes / totalGames) * 100 : 0;
+
+        document.getElementById("games").textContent = totalGames;
+        document.getElementById("cashes").textContent = cashes;
+        document.getElementById("itm").textContent = itm.toFixed(1) + "%";
+        document.getElementById("profit").textContent = "$" + profitTotal.toFixed(2);
+        document.getElementById("roi").textContent = roi.toFixed(1) + "%";
+      }
+    });
+  </script>
+</body>
+</html>
